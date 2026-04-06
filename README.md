@@ -1,175 +1,198 @@
 # EXIF Lens Batch Editor
 
-批量修改照片 EXIF 镜头信息的工具，主要用于解决**镜头转接**时相机识别错误的问题。
+A tool for batch editing EXIF lens metadata in photos, primarily designed to fix lens identification errors when using adapted lenses.
 
-## 主要用途
+## Background
 
-- **索尼 E 卡口镜头转接尼康 Z 卡口**：相机错误识别为尼康 VR 镜头
-- **其他转接方案**：任何导致镜头型号识别错误的场景
-- **批量修正**：一次性处理整个文件夹的照片
+This tool was originally created to solve EXIF lens identification errors when adapting **Sony E-mount lenses to Nikon Z-mount cameras**.
 
-## 支持的转接场景
+### Typical Use Case
 
-| 转接方案 | 相机识别 | 实际镜头 | 示例 |
-|---------|---------|---------|------|
-| 索尼 E → 尼康 Z | VR 16-35mm f/2.8G | Sony FE 16-35mm F2.8 GM II | 腾龙/迦百列转接环 |
-| 索尼 E → 尼康 Z | VR 24mm f/2.8G | Tamron 24mm F/2.8 Di III OSD M1:2 | 腾龙/迦百列转接环 |
-| 其他转接 | 错误识别 | 正确型号 | 自定义映射 |
+When using **Viltrox** (唯卓仕) or **Megadap** (迦百列) adapter rings to mount Sony E-mount lenses on Nikon Z8/Z9 cameras:
+- Sony FE 16-35mm F2.8 GM II → Camera identifies as **VR 16-35mm f/2.8G**
+- Tamron 24mm F/2.8 Di III OSD M1:2 → Camera identifies as **VR 24mm f/2.8G**
 
-## 功能特点
+These incorrect lens identifications affect:
+- Lightroom's automatic lens profile matching
+- Lens-based photo filtering and organization
+- Lens watermarking on export
 
-- ⚡ **极速处理**：使用 ExifTool 批量命令，比逐个处理快 5-10 倍
-- 📝 **操作日志**：生成详细的修改日志，包含完整回滚命令
-- 🗂️ **映射表管理**：维护固定位置的镜头映射表，支持批量应用
-- 🔄 **安全回滚**：通过日志中的命令可随时恢复原始信息
-- 📁 **批量处理**：支持一次性处理整个文件夹（含子文件夹）
+### Supported Scenarios
 
-## 安装要求
+While originally developed for Sony→Nikon adaptation, this tool supports **any scenario causing lens identification errors**:
+- Canon EF → Sony E adaptation
+- Nikon F → Sony E adaptation
+- Leica M → Other mount adaptation
+- Any third-party adapter causing misidentification
 
-1. **ExifTool**（已包含在技能中）
-   - 位于 `exiftool/exiftool.exe`
-   - 版本：11.24+
+## Features
 
-2. **Python 3.6+**（用于辅助脚本）
+- ⚡ **Fast Batch Processing**: Uses ExifTool batch commands, processes 111 photos in 10-20 seconds
+- 📝 **Auto-generated Logs**: Includes complete rollback commands for recovery
+- 🗂️ **Lens Mapping Table**: Saves common mappings for one-click batch application
+- 🔄 **Safe & Recoverable**: All operations are logged and can be undone
 
-## 使用方法
+## Installation
 
-### 方式一：批量应用所有已保存的映射（推荐）
+### Requirements
+
+1. **ExifTool** (included in the skill)
+   - Located at: `exiftool/exiftool.exe`
+   - Version: 11.24+
+
+2. **Python 3.6+** (for helper scripts)
+
+### Setup
+
+1. Clone this repository:
+   ```bash
+   git clone https://github.com/YOUR_USERNAME/exif-lens-batch-editor.git
+   ```
+
+2. Ensure ExifTool is available in the `exiftool/` directory
+
+## Usage
+
+### Method 1: Apply All Saved Mappings (Recommended)
 
 ```
-用户：帮我修改镜头信息
+User: Help me fix lens info
 
-AI：================================================================================
-                    已保存的镜头映射
+AI: ================================================================================
+                    Saved Lens Mappings
 ================================================================================
-序号 | 源镜头型号（相机识别）       | 目标镜头型号（正确型号）
+No.  | Detected (Wrong)          | Correct Lens Model
 -----|---------------------------|--------------------------------
 1    | VR 16-35mm f/2.8G         | Sony FE 16-35mm F2.8 GM II
 2    | VR 24mm f/2.8G            | Tamron 24mm F/2.8 Di III OSD M1:2
 ================================================================================
 
-请选择 [1-5]：
+Select [1-5]:
 
-用户：1
-AI：已选择批量应用所有映射
-     请提供要处理的文件夹路径：
+User: 1
+AI: Selected: Apply all saved mappings
+     Please provide the folder path:
 
-用户：K:\照片\2026.4.4 北京十渡
-AI：扫描文件夹中...
+User: K:\Photos\2026.4.4 Beijing Shidu
+AI: Scanning folder...
      
-     找到以下需要修改的镜头：
-     - VR 16-35mm f/2.8G → Sony FE 16-35mm F2.8 GM II：111 张
-     - VR 24mm f/2.8G → Tamron 24mm F/2.8 Di III OSD M1:2：24 张
+     Found the following lenses to fix:
+     - VR 16-35mm f/2.8G → Sony FE 16-35mm F2.8 GM II: 111 files
+     - VR 24mm f/2.8G → Tamron 24mm F/2.8 Di III OSD M1:2: 24 files
      
-     是否全部修改？
+     Modify all?
 
-用户：是
-AI：正在批量修改...
-     修改完成！
+User: Yes
+AI: Processing...
+     Done!
 ```
 
-### 方式二：添加新的镜头映射
+### Method 2: Add New Lens Mapping
 
 ```
-用户：帮我修改镜头信息
+User: Help me fix lens info
 
-AI：请选择 [1-5]：
+AI: Select [1-5]:
 
-用户：4
-AI：请提供一张样张文件路径：
+User: 4
+AI: Please provide a sample photo path:
 
-用户：K:\照片\示例\DSC_0001.NEF
-AI：检测到当前镜头型号：VR 50mm f/1.8G
-     请提供要修改成的镜头型号：
+User: K:\Photos\Sample\DSC_0001.NEF
+AI: Detected lens: VR 50mm f/1.8G
+     Please provide the correct lens model:
 
-用户：索尼 50 1.2 gm
-AI：搜索到完整型号：Sony FE 50mm F1.2 GM
-     确认使用该型号吗？
+User: Sony 50 1.2 gm
+AI: Found: Sony FE 50mm F1.2 GM
+     Confirm?
 
-用户：是
-AI：请提供要处理的文件夹路径：
+User: Yes
+AI: Please provide the folder path:
 ...
 ```
 
-## 文件说明
+## Workflow
+
+1. **Display Saved Mappings**: Shows all previously saved lens mappings
+2. **Quick Scan**: Uses ExifTool to scan folder and count matching files
+3. **Batch Modify**: Single ExifTool command processes all matching files
+4. **Generate Log**: Creates operation log with rollback commands
+5. **Update Mapping Table**: Saves new mapping for future use
+
+## Operation Log Format
+
+Log file: `lens_edit_log_YYYYMMDD_HHMMSS.txt`
 
 ```
-exif-lens-batch-editor/
-├── SKILL.md                    # 技能定义文件（主文件）
-├── README.md                   # 项目说明
-├── LICENSE                     # MIT 许可证
-├── exiftool/                   # ExifTool 工具
-│   └── exiftool.exe
-├── scripts/                    # 辅助脚本
-│   ├── scan_folder.py          # 扫描文件夹
-│   ├── batch_modify.py         # 批量修改
-│   └── generate_log.py         # 生成日志
-└── data/
-    └── lens_mapping_table.txt  # 镜头映射表
+================================================================================
+                    EXIF Lens Edit Operation Log
+================================================================================
+Operation Time: 2026-04-05 20:26:55
+Source Lens: VR 16-35mm f/2.8G
+Target Lens: Sony FE 16-35mm F2.8 GM II
+Folder Path: K:\Photos\2026.4.4 Beijing Shidu
+Files Modified: 111
+================================================================================
+
+Modified Files:
+1. Z02_1498.NEF
+2. Z02_1499.NEF
+...
+111. Z02_1608.NEF
+
+================================================================================
+                              Rollback Commands
+================================================================================
+To restore original lens info, run:
+
+exiftool -LensModel="VR 16-35mm f/2.8G" -overwrite_original -if '$LensModel eq "Sony FE 16-35mm F2.8 GM II"' "K:\Photos\2026.4.4 Beijing Shidu"
+
+================================================================================
 ```
 
-## 生成的文件
+## Rollback
 
-### 1. 操作日志
-位于处理文件夹中：`lens_edit_log_YYYYMMDD_HHMMSS.txt`
-
-包含：
-- 操作时间
-- 源/目标镜头型号
-- 修改的文件列表
-- 完整的回滚命令
-
-### 2. 镜头映射表
-位于固定位置：`D:\数据\stepfun\lens_mapping_table.txt`
-
-格式：
-```
-源镜头型号 | 目标镜头型号 | 修改时间 | 文件夹路径 | 文件数量
-VR 16-35mm f/2.8G | Sony FE 16-35mm F2.8 GM II | 2026-04-05 20:26:55 | K:\照片\2026.4.4 北京十渡 | 111
-VR 24mm f/2.8G | Tamron 24mm F/2.8 Di III OSD M1:2 | 2026-04-06 09:53:03 | K:\照片\2026.3.22 北京虎峪\风景 | 24
-```
-
-## 回滚方法
-
-### 单个文件夹回滚
+### Rollback Entire Folder
 ```bash
-exiftool -LensModel="VR 16-35mm f/2.8G" -overwrite_original -if '$LensModel eq "Sony FE 16-35mm F2.8 GM II"' "K:\照片\2026.4.4 北京十渡"
+exiftool -LensModel="VR 16-35mm f/2.8G" -overwrite_original -if '$LensModel eq "Sony FE 16-35mm F2.8 GM II"' "K:\Photos\2026.4.4 Beijing Shidu"
 ```
 
-### 使用日志中的命令
-每个操作日志中都包含完整的回滚命令，直接复制执行即可。
+### Rollback Another Folder
+```bash
+exiftool -LensModel="VR 24mm f/2.8G" -overwrite_original -if '$LensModel eq "Tamron 24mm F/2.8 Di III OSD M1:2"' "K:\Photos\2026.3.22 Beijing Huyu"
+```
 
-## 支持的文件格式
+## Supported File Formats
 
 - Nikon NEF
 - Canon CR2/CR3
 - Sony ARW
 - Fujifilm RAF
-- 其他 ExifTool 支持的 RAW 格式
-- JPEG、TIFF
+- Other RAW formats supported by ExifTool
+- JPEG, TIFF
 
-## 注意事项
+## Notes
 
-1. **无文件备份**：使用 `-overwrite_original` 直接修改，不创建备份文件
-2. **回滚依赖日志**：如需恢复，必须使用日志中的回滚命令
-3. **Lightroom 同步**：修改后需要在 Lightroom 中重新读取元数据
-4. **文件权限**：确保有文件写入权限
+1. **No File Backup**: Uses `-overwrite_original` to modify directly without creating backups
+2. **Rollback Depends on Logs**: Must use rollback commands from logs to restore
+3. **Lightroom Sync**: After modification, re-read metadata in Lightroom (Right-click → Metadata → Read Metadata from File)
+4. **File Permissions**: Ensure write permissions for target files
 
-## 常见问题
+## FAQ
 
-### Q: 修改后 Lightroom 没有更新？
-A: 在 Lightroom 中选中照片，右键 → 元数据 → 从文件中读取元数据
+### Q: Lightroom doesn't show updated lens info?
+**A**: In Lightroom, right-click photo → Metadata → Read Metadata from File
 
-### Q: 如何恢复原始镜头信息？
-A: 使用操作日志中的回滚命令，或手动运行 ExifTool 命令
+### Q: How to restore original lens info?
+**A**: Use the rollback command from the operation log, or manually run ExifTool command
 
-### Q: 支持其他转接方案吗？
-A: 支持！任何导致镜头识别错误的场景都可以使用，只需添加新的映射
+### Q: Does it support other adaptation scenarios?
+**A**: Yes! Any scenario causing lens misidentification is supported. Just add a new mapping.
 
-## 贡献
-
-欢迎提交 Issue 和 Pull Request！
-
-## 许可证
+## License
 
 MIT License
+
+## Acknowledgments
+
+- [ExifTool](https://exiftool.org/) by Phil Harvey
+- Originally developed for Sony E-mount to Nikon Z-mount adaptation
